@@ -14,11 +14,12 @@ usage() { cat <<'U'
 Usage:
   multiconta.sh doctor                                  check this Mac, change nothing
   multiconta.sh test                                    open and close a throwaway profile
-  multiconta.sh create --label NAME --color COLOR [--primary]
-  multiconta.sh color --label NAME --color COLOR
+  multiconta.sh create --label NAME --color COLOR [--primary | --adopt]
+  multiconta.sh color --label NAME --color COLOR        recolor and rebuild the shortcut
   multiconta.sh list
   multiconta.sh chats list NAME|primary
   multiconta.sh chats copy SOURCE TARGET [--apply] ID...
+  multiconta.sh plugins export NAME|primary FOLDER      zip the plugins of an account
   multiconta.sh remove --label NAME [--with-profile]    move to the Trash
 Colors: purple yellow blue green pink red cyan graphite or #RRGGBB
 U
@@ -47,15 +48,29 @@ paint() { # shortcut, color
   rm -f "$a/Contents/Resources/Assets.car"; plutil -remove CFBundleIconName "$a/Contents/Info.plist" 2>/dev/null || true
   rm -rf "$tmp"
 }
-seal() { codesign --force --sign - "$1" 2>/dev/null; codesign --verify --strict "$1"; touch "$1"
-  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$1" || true; }
+build() { # shortcut, label, profile, color: always replaces the shortcut at once
+  local w a p; w="$(mktemp -d)"; a="$w/l.app"
+  osacompile -s -o "$a" "$HERE/launcher.applescript"
+  cp "$HERE/launch.sh" "$a/Contents/Resources/"; printf '%s\n%s\n' "$APP" "$3" > "$a/Contents/Resources/multiconta.conf"
+  p="$a/Contents/Info.plist"
+  plutil -replace CFBundleIdentifier -string "local.claude-multiconta.$(slug "$2" | tr '_' '-')" "$p"
+  plutil -replace CFBundleName -string "Claude $2" "$p"
+  plutil -replace MulticontaLabel -string "$2" "$p"; plutil -replace MulticontaProfile -string "$3" "$p"
+  paint "$a" "$4"; codesign --force --sign - "$a" 2>/dev/null
+  if [ -e "$1" ]; then stop_shortcut "$1"; trash "$1" >/dev/null; fi
+  mv "$a" "$1"; rm -rf "$w"; codesign --verify --strict "$1"; touch "$1"
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$1" || true
+}
+prof() { if [ "$1" = primary ]; then echo "$SUPPORT/Claude"; else check_label "$1"; echo "$SUPPORT/Claude-$(slug "$1")"; fi; }
+# Ends only the shortcut's own process (the running dot), never the account.
+stop_shortcut() { ps -axww -o pid=,command= | B="$(cd "$1" && pwd -P)/Contents/MacOS/" awk '{p=$1; sub(/^ *[0-9]+ /,""); if (index($0,ENVIRON["B"])==1) print p}' | while read -r x; do kill "$x" 2>/dev/null || true; done; }
 
 cmd="${1:-}"; [ $# -gt 0 ] && shift
-LABEL=""; COLOR=""; PRIMARY=0; WITHP=0
+LABEL=""; COLOR=""; PRIMARY=0; WITHP=0; ADOPT=0
 if [[ "$cmd" =~ ^(create|color|remove)$ ]]; then
   while [ $# -gt 0 ]; do case "$1" in
     --label) LABEL="${2:-}"; shift 2 || die "missing name";; --color) COLOR="${2:-}"; shift 2 || die "missing color";;
-    --primary) PRIMARY=1; shift;; --with-profile) WITHP=1; shift;; *) die "unknown option: $1";; esac; done
+    --primary) PRIMARY=1; shift;; --adopt) ADOPT=1; shift;; --with-profile) WITHP=1; shift;; *) die "unknown option: $1";; esac; done
   check_label "$LABEL"
 fi
 LAUNCHER="$DEST/Claude $LABEL.app"
@@ -85,26 +100,33 @@ create)
   PROFILE=""
   if [ $PRIMARY = 0 ]; then
     PROFILE="$SUPPORT/Claude-$(slug "$LABEL")"
-    [ -e "$PROFILE" ] && [ ! -e "$PROFILE/$MARK" ] && die "$PROFILE already exists and was not created by this tool. Pick another name."
+    if [ -e "$PROFILE" ] && [ ! -e "$PROFILE/$MARK" ]; then
+      [ $ADOPT = 1 ] && [ -e "$PROFILE/Local State" ] || die "$PROFILE already exists and was not created by this tool. Pick another name, or use --adopt if it is an account you set up by hand."
+    fi
   fi
-  W="$(mktemp -d)"; A="$W/l.app"; trap 'rm -rf "$W"' EXIT
-  osacompile -o "$A" "$HERE/launcher.applescript"
-  cp "$HERE/launch.sh" "$A/Contents/Resources/"; printf '%s\n%s\n' "$APP" "$PROFILE" > "$A/Contents/Resources/multiconta.conf"
-  P="$A/Contents/Info.plist"
-  plutil -replace CFBundleIdentifier -string "local.claude-multiconta.$(slug "$LABEL" | tr '_' '-')" "$P"
-  plutil -replace CFBundleName -string "Claude $LABEL" "$P"
-  plutil -replace MulticontaLabel -string "$LABEL" "$P"; plutil -replace MulticontaProfile -string "$PROFILE" "$P"
-  paint "$A" "$COLOR"; mv "$A" "$LAUNCHER"; seal "$LAUNCHER"
+  build "$LAUNCHER" "$LABEL" "$PROFILE" "$COLOR"
   if [ -n "$PROFILE" ]; then mkdir -p "$PROFILE"; echo "$LABEL" > "$PROFILE/$MARK"; fi
   echo "Created: $LAUNCHER"; echo "Profile: ${PROFILE:-primary (untouched)}"
   ;;
-color) ours "$LAUNCHER" || die "shortcut not found: $LAUNCHER"; paint "$LAUNCHER" "$COLOR"; seal "$LAUNCHER"; echo "Recolored: $LAUNCHER";;
+color)
+  ours "$LAUNCHER" || die "shortcut not found: $LAUNCHER"; hex "$COLOR" >/dev/null
+  build "$LAUNCHER" "$LABEL" "$(plist "$LAUNCHER" MulticontaProfile)" "$COLOR"; echo "Rebuilt: $LAUNCHER"
+  ;;
 list)
   for a in "$DEST"/Claude\ *.app; do ours "$a" || continue; p="$(plist "$a" MulticontaProfile)"
     r="$(pid_of "$p")"; printf '%s\t%s\t%s\n' "$(plist "$a" MulticontaLabel)" "${p:-primary}" "${r:+running (pid $r)}"; done
   ;;
+plugins)
+  [ "${1:-}" = export ] && [ $# = 3 ] || die "usage: plugins export NAME|primary FOLDER"
+  S="$(prof "$2")"; mkdir -p "$3"; O="$(cd "$3" && pwd)"; n=0
+  while IFS= read -r m; do
+    d="$(dirname "$(dirname "$m")")"; name="$(plutil -extract name raw -o - "$m" 2>/dev/null | tr -cd 'A-Za-z0-9._-')"
+    [ -n "$name" ] || continue; [ -e "$O/$name.zip" ] && die "already exists: $O/$name.zip"
+    (cd "$d" && zip -qr "$O/$name.zip" . -x '*.DS_Store' '*/.env' '.env' '*/node_modules/*'); echo "Exported: $O/$name.zip"; n=$((n+1))
+  done < <(find "$S/local-agent-mode-sessions" -path '*/rpm/plugin_*/.claude-plugin/plugin.json' 2>/dev/null)
+  [ $n -gt 0 ] || echo "No account plugins found."
+  ;;
 chats)
-  prof() { if [ "$1" = primary ]; then echo "$SUPPORT/Claude"; else check_label "$1"; echo "$SUPPORT/Claude-$(slug "$1")"; fi; }
   sub="${1:-}"; [ $# -gt 0 ] && shift
   case "$sub" in
     list) [ $# = 1 ] || die "pass the account name"; S="$(prof "$1")"; osascript -l JavaScript "$HERE/chats.js" list "$S";;
@@ -114,7 +136,7 @@ chats)
 remove)
   ours "$LAUNCHER" || die "shortcut not found: $LAUNCHER"; p="$(plist "$LAUNCHER" MulticontaProfile)"
   if [ -n "$p" ] && [ -n "$(pid_of "$p")" ]; then die "quit Claude $LABEL first (Cmd+Q)"; fi
-  trash "$LAUNCHER"
+  stop_shortcut "$LAUNCHER"; trash "$LAUNCHER"
   if [ $WITHP = 1 ] && [ -n "$p" ]; then [ -e "$p/$MARK" ] || die "profile was not created by this tool; left alone: $p"; trash "$p"
   elif [ -n "$p" ]; then echo "Profile kept: $p"; fi
   ;;

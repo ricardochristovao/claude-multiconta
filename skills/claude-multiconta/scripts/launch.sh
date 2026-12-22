@@ -2,7 +2,7 @@
 # Runs inside each shortcut. Prints one line:
 #   running:PID     account already open (the shortcut just raises its window)
 #   login-conflict  first sign-in while another Claude is open
-#   started:PID | failed
+#   started:PID | failed | closed (only with --status)
 here="$(cd "$(dirname "$0")" && pwd)"
 APP="$(sed -n 1p "$here/multiconta.conf")"
 PROFILE="$(sed -n 2p "$here/multiconta.conf")"   # empty = primary account
@@ -19,8 +19,9 @@ mine() {
 
 pid="$(mine)"
 [ -n "$pid" ] && { echo "running:$pid"; exit 0; }
+[ "${1:-}" = "--status" ] && { echo "closed"; exit 0; }
 
-if [ -n "$PROFILE" ] && [ "$1" != "--force" ]; then
+if [ -n "$PROFILE" ] && [ "${1:-}" != "--force" ]; then
   logged="$(find "$PROFILE/claude-code-sessions" -mindepth 2 -maxdepth 2 -type d 2>/dev/null | head -n1)"
   [ -z "$logged" ] && [ -n "$(mains)" ] && { echo "login-conflict"; exit 0; }
 fi
