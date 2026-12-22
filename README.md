@@ -25,7 +25,7 @@ claude-multiconta gives each account its own shortcut, with the Claude icon in a
 
 ## Quick start
 
-1. **[Download the ZIP](https://github.com/ricardochristovao/claude-multiconta/archive/refs/heads/main.zip)**
+1. Download the ZIP for your system: **[Mac](https://github.com/ricardochristovao/claude-multiconta/releases/latest/download/claude-multiconta-mac.zip)** or **[Windows (beta)](https://github.com/ricardochristovao/claude-multiconta/releases/latest/download/claude-multiconta-windows-beta.zip)**
 2. Open the Claude desktop app, go to the **Code** tab (`</>`) and drag the ZIP into the chat.
 3. Say what you want:
 

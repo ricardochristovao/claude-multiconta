@@ -17,7 +17,7 @@ O claude-multiconta cria um atalho para cada conta, com o ícone do Claude na co
 
 ## Como usar
 
-1. **[Baixe o ZIP](https://github.com/ricardochristovao/claude-multiconta/archive/refs/heads/main.zip)**
+1. Baixe o ZIP do seu sistema: **[Mac](https://github.com/ricardochristovao/claude-multiconta/releases/latest/download/claude-multiconta-mac.zip)** ou **[Windows (beta)](https://github.com/ricardochristovao/claude-multiconta/releases/latest/download/claude-multiconta-windows-beta.zip)**
 2. Abra o app do Claude, vá para a aba **Code** (`</>`) e arraste o ZIP para a conversa.
 3. Diga o que você quer:
 
