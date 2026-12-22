@@ -14,7 +14,10 @@ function run(a) {
   f.setValueForKey(src, 'inputImage');
   f.setValueForKey(v(0), 'inputRVector'); f.setValueForKey(v(1), 'inputGVector'); f.setValueForKey(v(2), 'inputBVector');
   f.setValueForKey($.CIVector.vectorWithXYZW(b[0], b[1], b[2], 0), 'inputBiasVector');
-  const ctx = $.CIContext.contextWithOptions($.NSDictionary.dictionaryWithObjectForKey($.NSNull.null, 'working_color_space'));
+  // CPU rendering: the GPU path can hang on Macs without one, such as virtual machines.
+  const opts = $.NSMutableDictionary.dictionary;
+  opts.setObjectForKey($.NSNull.null, 'working_color_space'); opts.setObjectForKey($.NSNumber.numberWithBool(true), 'software_renderer');
+  const ctx = $.CIContext.contextWithOptions(opts);
   const img = f.valueForKey('outputImage');
   const cg = ctx.createCGImageFromRect(img, img.extent);
   const rep = $.NSBitmapImageRep.alloc.initWithCGImage(cg);
