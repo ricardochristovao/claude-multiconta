@@ -77,7 +77,7 @@ switch ($Command) {
   'list' {
     $exe = Get-ClaudeExe
     foreach ($f in @(Get-ChildItem -Path (Join-Path $McHome '*\account.json') -ErrorAction SilentlyContinue)) {
-      $c = Get-Content -Raw -LiteralPath $f.FullName | ConvertFrom-Json; $prof = ''; if (-not $c.primary) { $prof = Join-Path $f.DirectoryName 'profile' }
+      $c = Get-Content -Raw -LiteralPath $f.FullName | ConvertFrom-Json; $prof = ''; if (-not $c.primary) { $prof = Join-Path (Join-Path $McHome $f.Directory.Name) 'profile' }
       $state = ''; if ($exe) { $p = Find-Account $exe $prof; if ($p) { $state = "running (pid $($p.ProcessId))" } }
       $kind = 'separate'; if ($c.primary) { $kind = 'primary' }; "$($c.label)`t$kind`t$state"
     }
