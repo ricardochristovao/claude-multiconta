@@ -1,7 +1,7 @@
 {
   "name": "claude-multiconta",
-  "version": "0.1.0",
-  "description": "Several Claude desktop accounts on one Mac, each with its own sign-in, shortcut and color.",
+  "version": "0.2.0",
+  "description": "Several Claude desktop accounts on one computer, each with its own sign-in, shortcut and color.",
   "license": "MIT",
-  "keywords": ["claude-desktop", "multi-account", "macos"]
+  "keywords": ["claude-desktop", "multi-account", "macos", "windows"]
 }

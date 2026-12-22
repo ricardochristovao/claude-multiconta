@@ -1,8 +1,8 @@
 {
   "name": "claude-multiconta",
-  "description": "Several Claude desktop accounts on one Mac.",
+  "description": "Several Claude desktop accounts on one computer.",
   "owner": { "name": "claude-multiconta" },
   "plugins": [
-    { "name": "claude-multiconta", "source": "./", "description": "Several Claude desktop accounts on one Mac." }
+    { "name": "claude-multiconta", "source": "./", "description": "Several Claude desktop accounts on one computer." }
   ]
 }

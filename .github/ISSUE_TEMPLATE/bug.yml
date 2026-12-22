@@ -1,0 +1,31 @@
+name: Something doesn't work
+description: Tell us what happened / Conte o que aconteceu (pode ser em português)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove emails, account names and conversation titles before posting.
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [macOS, Windows (beta)]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of the doctor command
+      description: Run `multiconta.sh doctor` on macOS or `multiconta.ps1 doctor` on Windows. It shows your system and Claude versions.
+      render: text
+    validations: { required: true }
+  - type: dropdown
+    id: update
+    attributes:
+      label: Did it stop working after a Claude update?
+      options: ["Yes", "No", Not sure]
+    validations: { required: true }

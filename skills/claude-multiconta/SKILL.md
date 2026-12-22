@@ -1,9 +1,11 @@
 ---
 name: claude-multiconta
-description: Sets up several Claude desktop accounts on one Mac, open at the same time, each with its own sign-in, shortcut and icon color, and copies Code tab conversations between them. Use when the person wants two Claude accounts (personal and work), to switch accounts without signing out, to keep a client or company account apart, to move conversations between accounts, or when a second account's sign-in lands in the wrong window. Também para "duas contas do Claude", "conta pessoal e do trabalho", "multi conta".
+description: Sets up several Claude desktop accounts on one computer (macOS, Windows in beta), open at the same time, each with its own sign-in, shortcut and icon color, and copies Code tab conversations between them. Use when the person wants two Claude accounts (personal and work), to switch accounts without signing out, to keep a client or company account apart, to move conversations between accounts, or when a second account's sign-in lands in the wrong window. Também para "duas contas do Claude", "conta pessoal e do trabalho", "multi conta".
 ---
 
-# Several Claude accounts on one Mac
+# Several Claude accounts on one computer
+
+On Windows, read `references/windows.md` and follow it instead of the steps below.
 
 Always use `scripts/multiconta.sh` (in this folder) instead of redoing the steps by hand. Reply in the person's language, without jargon.
 
@@ -13,7 +15,7 @@ Always use `scripts/multiconta.sh` (in this folder) instead of redoing the steps
 - Never write to the primary account's folder, `~/Library/Application Support/Claude`.
 - Never type passwords or complete a sign-in for the person.
 - This session may be running inside the primary Claude: quitting it interrupts the conversation. Leave that step to the person and give the instructions first.
-- macOS only. On Windows or Linux, say it is not supported and stop.
+- On Linux, say it is not supported and stop.
 
 ## Set up
 
@@ -25,7 +27,7 @@ Always use `scripts/multiconta.sh` (in this folder) instead of redoing the steps
    multiconta.sh create --label Personal --color yellow --primary
    multiconta.sh create --label Work --color purple
    ```
-   Use `--primary` only for the account already signed in. Repeat the second command for more accounts.
+   Use `--primary` only for the account already signed in. Repeat the second command for more accounts. If the person already has a separate profile made by hand in `~/Library/Application Support/Claude-<name>`, use the same name and add `--adopt`.
 5. Show the shortcuts with `open -R "<shortcut path>"`.
 6. Give the person these steps and wait:
    1. Drag the shortcuts to the Dock.
@@ -36,7 +38,7 @@ Always use `scripts/multiconta.sh` (in this folder) instead of redoing the steps
 
 Also tell them, briefly:
 
-- Running windows keep the original orange Dock icon. The colored shortcuts lead to the right window.
+- While an account is open, its colored icon shows the running dot. The Dock also shows an orange icon for each window; the colored ones lead to the right account, and quitting a colored icon quits that account.
 - A different theme in each account (light and dark) helps tell them apart.
 - `~/.claude` skills, settings and Claude Code history are shared by all accounts. Full separation needs another macOS user.
 
@@ -49,12 +51,13 @@ Regular chats live in the online account and cannot be copied. Code tab conversa
 3. Pick what the person asked for. Titles mislead: when in doubt, ask. Continuing a conversation sends its content through the other account, so leave out anything personal, from another client or containing passwords, and say what was left out.
 4. Run `multiconta.sh chats copy primary Work ID...` (preview), then again with `--apply`.
 5. Ask the person to quit the target account with Cmd+Q, reopen it from the shortcut and look in the Code tab (`</>`), not the chat tab.
-6. Warn them: keep the originals, because both copies use the same files and the same history. Continue each conversation in one account only.
+6. Explain what was copied: each copy has its own history. Files inside the Claude app folder were copied to `multiconta-files` in the new account, so the original can be deleted later. Project folders of the person are not duplicated: both conversations use the same one. Older messages may still mention the original path; the files are in the current folder.
 
 ## Plugins and connectors
 
 - Skills in `~/.claude/skills` already work in the Code tab of every account.
-- Account plugins and connectors are per account. The person adds them again under Plugins. Connector addresses may contain tokens: never show them.
+- Account plugins: `multiconta.sh plugins export primary <folder>` creates one ZIP per plugin. Check them for secrets, then the person uploads them under Plugins in the other account.
+- Connectors are per account and the person connects them again. Connector addresses may contain tokens: never show them.
 
 ## Problems
 
